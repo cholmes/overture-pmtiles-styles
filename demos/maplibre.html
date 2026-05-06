@@ -10,23 +10,95 @@
   <style>
     body { margin: 0; }
     #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+
+    .style-switcher {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1;
+      display: flex;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 8px;
+      padding: 3px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .style-switcher button {
+      border: none;
+      background: transparent;
+      color: #555;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .style-switcher button:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: #333;
+    }
+
+    .style-switcher button.active {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .style-switcher button.active:hover {
+      background: #2563eb;
+    }
   </style>
 </head>
 <body>
   <div id="map"></div>
+
+  <div class="style-switcher">
+    <button class="active" data-style="default">Default</button>
+    <button data-style="satellite">Satellite</button>
+    <button data-style="dark">Dark</button>
+  </div>
+
   <script>
     const protocol = new pmtiles.Protocol();
     maplibregl.addProtocol("pmtiles", protocol.tile);
 
+    const styles = {
+      default: "../style.json",
+      satellite: "../style-satellite.json",
+      dark: "../style-dark.json",
+    };
+
+    let currentStyle = "default";
+
     const map = new maplibregl.Map({
       container: "map",
-      style: "../style.json",
+      style: styles[currentStyle],
       center: [0, 20],
       zoom: 2,
       attributionControl: true,
     });
 
     map.addControl(new maplibregl.NavigationControl(), "top-right");
+
+    document.querySelectorAll(".style-switcher button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const styleName = btn.dataset.style;
+        if (styleName === currentStyle) return;
+
+        currentStyle = styleName;
+        map.setStyle(styles[styleName]);
+
+        document.querySelectorAll(".style-switcher button").forEach((b) => {
+          b.classList.remove("active");
+        });
+        btn.classList.add("active");
+      });
+    });
   </script>
 </body>
 </html>
