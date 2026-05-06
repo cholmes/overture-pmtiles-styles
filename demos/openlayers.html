@@ -7,21 +7,108 @@
   <style>
     body { margin: 0; }
     #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+
+    .style-switcher {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 1000;
+      display: flex;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 8px;
+      padding: 3px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.06);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .style-switcher button {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #555;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+
+    .style-switcher button:hover {
+      color: #222;
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .style-switcher button.active {
+      background: #fff;
+      color: #111;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
   </style>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.9.0/ol.css">
 </head>
 <body>
   <div id="map"></div>
+
+  <div class="style-switcher">
+    <button class="active" data-style="../style.json" data-title="Default">Default</button>
+    <button data-style="../style-satellite.json" data-title="Satellite">Satellite</button>
+    <button data-style="../style-dark.json" data-title="Dark">Dark</button>
+  </div>
+
   <script type="module">
     import {apply} from 'https://esm.sh/ol-mapbox-style@13.4.1';
     import {fromLonLat} from 'https://esm.sh/ol@10.9.0/proj';
     import {fetch as pmtilesFetch} from 'https://esm.sh/pmtiles-protocol@1.1.2';
 
-    const map = await apply('map', '../style.json', {
-      transformRequest(url) { return pmtilesFetch(url); },
+    const transformRequest = (url) => pmtilesFetch(url);
+
+    let map = null;
+
+    async function loadStyle(styleUrl) {
+      let center = fromLonLat([0, 20]);
+      let zoom = 2;
+
+      // Preserve current view if a map already exists
+      if (map) {
+        const view = map.getView();
+        center = view.getCenter();
+        zoom = view.getZoom();
+        map.setTarget(null);
+        map = null;
+      }
+
+      // Clear the map container
+      const container = document.getElementById('map');
+      container.innerHTML = '';
+
+      map = await apply('map', styleUrl, { transformRequest });
+      map.getView().setCenter(center);
+      map.getView().setZoom(zoom);
+    }
+
+    // Initialize with default style
+    await loadStyle('../style.json');
+
+    // Wire up switcher buttons
+    const buttons = document.querySelectorAll('.style-switcher button');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (btn.classList.contains('active')) return;
+
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        const styleUrl = btn.getAttribute('data-style');
+        const title = btn.getAttribute('data-title');
+        document.title = `Overture Basemap (${title}) — OpenLayers`;
+
+        await loadStyle(styleUrl);
+      });
     });
-    map.getView().setCenter(fromLonLat([0, 20]));
-    map.getView().setZoom(2);
   </script>
 </body>
 </html>
