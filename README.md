@@ -13,16 +13,18 @@ Use the styles directly from GitHub Pages — no download needed:
 | Default | `https://cholmes.github.io/overture-pmtiles-styles/style.json` |
 | Satellite | `https://cholmes.github.io/overture-pmtiles-styles/style-satellite.json` |
 | Dark | `https://cholmes.github.io/overture-pmtiles-styles/style-dark.json` |
+| Positron | `https://cholmes.github.io/overture-pmtiles-styles/style-positron.json` |
 
 Point any MapLibre or OpenLayers map at one of these URLs (after registering the PMTiles protocol) and you're done.
 
 ## Style Variants
 
-Three styles that form a cohesive family — same data, same layer structure, different visual treatment:
+Four styles that form a cohesive family — same data, same layer structure, different visual treatment:
 
 - **Default** — warm sand-and-blue palette for general-purpose mapping
 - **Satellite** — vector labels and roads over satellite imagery (Esri World Imagery by default)
 - **Dark** — neutral dark backdrop optimized for data visualization overlays
+- **Positron** — light gray, desaturated palette optimized for data visualization overlays
 
 ## What's Included
 
@@ -190,7 +192,7 @@ You can find the latest release version at the [Overture Maps STAC catalog](http
 node build.js
 ```
 
-This produces three style files: `style.json`, `style-satellite.json`, and `style-dark.json`.
+This produces four style files: `style.json`, `style-satellite.json`, `style-dark.json`, and `style-positron.json`.
 
 The build reads the token files and layer definitions from the explore-site repo, resolves all style tokens, maps fonts to available glyph variants, excludes POI/address/extrusion layers, and writes the default `style.json`. The satellite and dark variants are generated as post-processing transforms of the default style.
 

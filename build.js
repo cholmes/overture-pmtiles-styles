@@ -583,6 +583,128 @@ function transformDark(style) {
 }
 
 // ---------------------------------------------------------------------------
+// Positron (light gray) variant transform
+// ---------------------------------------------------------------------------
+
+const POSITRON_COLOR_MAP = {
+  // Background & terrain — cool neutral grays
+  "hsl(38, 35%, 91%)": "hsl(0, 0%, 95%)",
+  "hsl(31, 34%, 95.8%)": "hsl(0, 0%, 97%)",
+  "hsl(200, 88%, 72%)": "hsl(205, 20%, 82%)",
+  "hsl(200, 98%, 83%)": "hsl(205, 22%, 86%)",
+  "hsl(200, 98%, 82%)": "hsl(205, 20%, 85%)",
+
+  // Bathymetry — subtle blue-gray gradient
+  "hsl(200, 90%, 74%)": "hsl(205, 18%, 79%)",
+  "hsl(200, 91%, 75%)": "hsl(205, 19%, 80%)",
+  "hsl(200, 92%, 76%)": "hsl(205, 19%, 81%)",
+  "hsl(200, 94%, 78%)": "hsl(205, 20%, 82%)",
+  "hsl(200, 95%, 79%)": "hsl(205, 20%, 83%)",
+  "hsl(200, 96%, 80%)": "hsl(205, 20%, 84%)",
+  "hsl(200, 97%, 81%)": "hsl(205, 20%, 85%)",
+
+  // Land use — barely tinted grays
+  "hsl(118, 38%, 88%)": "hsl(100, 8%, 93%)",
+  "hsl(118, 38%, 86%)": "hsl(100, 6%, 91%)",
+  "hsl(118, 38%, 93%)": "hsl(100, 5%, 95%)",
+  "hsl(118, 38%, 91%)": "hsl(100, 4%, 93%)",
+  "hsl(48, 42%, 93%)": "hsl(40, 5%, 94%)",
+  "hsl(48, 42%, 91%)": "hsl(40, 4%, 92%)",
+  "hsl(0, 38%, 95%)": "hsl(0, 4%, 94%)",
+  "hsl(0, 38%, 94%)": "hsl(0, 3%, 93%)",
+  "hsl(213, 10%, 97%)": "hsl(0, 0%, 94%)",
+  "hsl(213, 19%, 96%)": "hsl(0, 0%, 93%)",
+  "hsl(75, 28%, 92%)": "hsl(80, 5%, 93%)",
+  "hsl(75, 28%, 90%)": "hsl(80, 4%, 91%)",
+
+  // Infrastructure — neutral grays
+  "hsl(220, 42%, 92%)": "hsl(0, 0%, 92%)",
+  "hsl(220, 42%, 90%)": "hsl(0, 0%, 90%)",
+  "hsl(220, 42%, 88%)": "hsl(0, 0%, 90%)",
+  "hsl(31, 34%, 93%)": "hsl(0, 0%, 93%)",
+  "hsl(31, 34%, 92%)": "hsl(0, 0%, 91%)",
+
+  // Land cover — whisper of original hue
+  "hsl(122, 52%, 76%)": "hsl(110, 8%, 90%)",
+  "hsl(48, 52%, 87%)": "hsl(40, 5%, 91%)",
+  "hsl(78, 58%, 80%)": "hsl(80, 6%, 91%)",
+  "hsl(95, 60%, 79%)": "hsl(90, 6%, 91%)",
+  "hsl(62, 62%, 81%)": "hsl(60, 5%, 91%)",
+  "hsl(178, 56%, 80%)": "hsl(180, 8%, 90%)",
+  "hsl(162, 54%, 76%)": "hsl(160, 7%, 90%)",
+  "hsl(138, 48%, 72%)": "hsl(140, 6%, 90%)",
+  "hsl(210, 22%, 96%)": "hsl(0, 0%, 96%)",
+
+  // Roads — white on light gray casing
+  "hsl(0, 0%, 100%)": "hsl(0, 0%, 100%)",
+  "hsl(213, 19%, 91%)": "hsl(0, 0%, 88%)",
+  "hsl(38, 18%, 85%)": "hsl(0, 0%, 92%)",
+  "hsl(38, 18%, 77%)": "hsl(0, 0%, 85%)",
+
+  // Buildings — light gray
+  "hsl(31, 35%, 93%)": "hsl(0, 0%, 91%)",
+  "hsl(31, 35%, 91%)": "hsl(0, 0%, 88%)",
+  "hsl(31, 35%, 89%)": "hsl(0, 0%, 86%)",
+
+  // Boundaries — medium gray
+  "hsl(0, 0%, 46%)": "hsl(0, 0%, 72%)",
+
+  // Water label — muted blue
+  "hsl(194, 85%, 34%)": "hsl(205, 30%, 55%)",
+
+  // Road/transport labels — dark gray
+  "hsl(38, 18%, 40%)": "hsl(0, 0%, 40%)",
+
+  // Division label text
+  "hsl(0, 0%, 18%)": "hsl(0, 0%, 25%)",
+  "hsl(0, 0%, 57%)": "hsl(0, 0%, 60%)",
+
+  // Rail — light gray
+  "hsla(38, 38%, 80%, 0.7)": "hsla(0, 0%, 75%, 0.6)",
+  "hsla(210, 16%, 82%, 0.4)": "hsla(0, 0%, 80%, 0.3)",
+};
+
+function transformPositron(style) {
+  style.name = "Overture Basemap Positron";
+
+  const json = JSON.stringify(style);
+  let result = json;
+
+  const sortedKeys = Object.keys(POSITRON_COLOR_MAP).sort(
+    (a, b) => b.length - a.length
+  );
+  for (const from of sortedKeys) {
+    result = result.split(JSON.stringify(from)).join(JSON.stringify(POSITRON_COLOR_MAP[from]));
+  }
+
+  const positronStyle = JSON.parse(result);
+
+  for (const layer of positronStyle.layers) {
+    // Pedestrian/steps: softer
+    if (
+      layer.id.includes("pedestrian-line") ||
+      layer.id.includes("steps-line")
+    ) {
+      layer.paint["line-color"] = "hsla(0, 0%, 100%, 0.5)";
+    }
+
+    // Boundary opacity — slightly more transparent
+    if (layer.id === "divisions-division-boundary-boundary") {
+      if (Array.isArray(layer.paint["line-opacity"])) {
+        layer.paint["line-opacity"] = layer.paint["line-opacity"].map((v) => {
+          if (typeof v === "number" && v > 0 && v <= 1) {
+            return Math.round(v * 0.7 * 100) / 100;
+          }
+          return v;
+        });
+      }
+    }
+  }
+
+  return positronStyle;
+}
+
+// ---------------------------------------------------------------------------
 // Assemble base style
 // ---------------------------------------------------------------------------
 
@@ -612,7 +734,7 @@ const baseStyle = {
 };
 
 // ---------------------------------------------------------------------------
-// Generate variants and write all three styles
+// Generate variants and write all styles
 // ---------------------------------------------------------------------------
 
 function writeStyle(style, filename) {
@@ -623,7 +745,9 @@ function writeStyle(style, filename) {
 
 const satelliteStyle = transformSatellite(JSON.parse(JSON.stringify(baseStyle)));
 const darkStyle = transformDark(JSON.parse(JSON.stringify(baseStyle)));
+const positronStyle = transformPositron(JSON.parse(JSON.stringify(baseStyle)));
 
 writeStyle(baseStyle, "style.json");
 writeStyle(satelliteStyle, "style-satellite.json");
 writeStyle(darkStyle, "style-dark.json");
+writeStyle(positronStyle, "style-positron.json");
