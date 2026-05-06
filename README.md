@@ -4,15 +4,25 @@ A ready-to-use [MapLibre style JSON](https://maplibre.org/maplibre-style-spec/) 
 
 Huge thanks to the [Overture Maps Foundation](https://overturemaps.org/) for building the beautiful map style in their [Explorer](https://explore.overturemaps.org/) and for making both the data and tiles freely available. This project simply extracts that styling into a standalone file anyone can drop into their mapping application.
 
-## Hosted Style
+## Hosted Styles
 
-Use the style directly from GitHub Pages — no download needed:
+Use the styles directly from GitHub Pages — no download needed:
 
-```
-https://cholmes.github.io/overture-pmtiles-styles/style.json
-```
+| Style | URL |
+|-------|-----|
+| Default | `https://cholmes.github.io/overture-pmtiles-styles/style.json` |
+| Satellite | `https://cholmes.github.io/overture-pmtiles-styles/style-satellite.json` |
+| Dark | `https://cholmes.github.io/overture-pmtiles-styles/style-dark.json` |
 
-Point any MapLibre or OpenLayers map at this URL (after registering the PMTiles protocol) and you're done.
+Point any MapLibre or OpenLayers map at one of these URLs (after registering the PMTiles protocol) and you're done.
+
+## Style Variants
+
+Three styles that form a cohesive family — same data, same layer structure, different visual treatment:
+
+- **Default** — warm sand-and-blue palette for general-purpose mapping
+- **Satellite** — vector labels and roads over satellite imagery (Esri World Imagery by default)
+- **Dark** — neutral dark backdrop optimized for data visualization overlays
 
 ## What's Included
 
@@ -33,7 +43,10 @@ Point any MapLibre or OpenLayers map at this URL (after registering the PMTiles 
 
 ## Quick Start
 
-See it running: [MapLibre demo](https://cholmes.github.io/overture-pmtiles-styles/demos/maplibre.html) | [OpenLayers demo](https://cholmes.github.io/overture-pmtiles-styles/demos/openlayers.html)
+See it running — each demo includes a style switcher for Default, Satellite, and Dark variants:
+
+- [MapLibre demo](https://cholmes.github.io/overture-pmtiles-styles/demos/maplibre.html)
+- [OpenLayers demo](https://cholmes.github.io/overture-pmtiles-styles/demos/openlayers.html)
 
 ### MapLibre GL JS
 
@@ -104,6 +117,32 @@ const map = new maplibregl.Map({
 });
 ```
 
+## Swapping Satellite Imagery
+
+The satellite style ships with [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) as the default raster source. To use a different imagery provider, replace the `esri-imagery` source in the style JSON:
+
+**Mapbox Satellite** (requires access token):
+```json
+"esri-imagery": {
+  "type": "raster",
+  "tiles": ["https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg?access_token=YOUR_TOKEN"],
+  "tileSize": 512,
+  "maxzoom": 22
+}
+```
+
+**Custom WMS/WMTS:**
+```json
+"esri-imagery": {
+  "type": "raster",
+  "tiles": ["https://your-server.com/tiles/{z}/{x}/{y}.png"],
+  "tileSize": 256,
+  "maxzoom": 18
+}
+```
+
+The source key is `esri-imagery` but can point to any raster tile endpoint. The vector overlay layers are independent of the imagery source.
+
 ## Tile Sources
 
 The style uses Overture Maps PMTiles hosted at `https://tiles.overturemaps.org/{release}/`:
@@ -151,7 +190,9 @@ You can find the latest release version at the [Overture Maps STAC catalog](http
 node build.js
 ```
 
-This reads the token files and layer definitions from the explore-site repo, resolves all style tokens, maps fonts to available glyph variants, excludes POI/address/extrusion layers, and writes a fresh `style.json`.
+This produces three style files: `style.json`, `style-satellite.json`, and `style-dark.json`.
+
+The build reads the token files and layer definitions from the explore-site repo, resolves all style tokens, maps fonts to available glyph variants, excludes POI/address/extrusion layers, and writes the default `style.json`. The satellite and dark variants are generated as post-processing transforms of the default style.
 
 ### What the build does
 
@@ -159,7 +200,7 @@ The explorer uses a 3-tier token system (primitive colors/fonts → semantic the
 
 ## Live Demos
 
-Try the basemap in your browser:
+Try the basemap in your browser — each demo includes a style switcher for Default, Satellite, and Dark variants:
 
 - [MapLibre GL JS demo](https://cholmes.github.io/overture-pmtiles-styles/demos/maplibre.html)
 - [OpenLayers demo](https://cholmes.github.io/overture-pmtiles-styles/demos/openlayers.html)
