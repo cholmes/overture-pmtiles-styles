@@ -269,6 +269,173 @@ for (const layerPath of manifest) {
 }
 
 // ---------------------------------------------------------------------------
+// Satellite variant transform
+// ---------------------------------------------------------------------------
+
+const SATELLITE_HIDDEN_PATTERNS = [
+  /^base-water-ocean/,
+  /^base-bathymetry/,
+  /^base-land-fill/,
+  /^base-land-use/,
+  /^base-land-cover/,
+  /^base-water-lake-river-fill/,
+  /^base-water-lake-river-intermittent-fill/,
+  /^base-water-lake-river-line/,
+  /^base-water-lake-river-intermittent-line/,
+  /^base-infrastructure/,
+  /^buildings-building-part/,
+  /^transportation-segment-water-line/,
+];
+
+function transformSatellite(style) {
+  style.name = "Overture Basemap Satellite";
+
+  style.sources["esri-imagery"] = {
+    type: "raster",
+    tiles: [
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    ],
+    tileSize: 256,
+    attribution: "Esri, Maxar, Earthstar Geographics",
+    maxzoom: 19,
+  };
+
+  const imageryLayer = {
+    id: "esri-imagery",
+    type: "raster",
+    source: "esri-imagery",
+    paint: {},
+  };
+
+  for (const layer of style.layers) {
+    if (layer.id === "background") {
+      layer.paint["background-color"] = "hsla(0, 0%, 0%, 0)";
+      continue;
+    }
+
+    if (SATELLITE_HIDDEN_PATTERNS.some((re) => re.test(layer.id))) {
+      layer.layout = layer.layout || {};
+      layer.layout.visibility = "none";
+      continue;
+    }
+
+    // Roads: white @ 65% with dark casing
+    if (
+      layer.id.match(/^transportation-segment-road-.*-line$/) &&
+      !layer.id.includes("motorway") &&
+      !layer.id.includes("steps") &&
+      !layer.id.includes("pedestrian")
+    ) {
+      layer.paint["line-color"] = "hsla(0, 0%, 100%, 0.65)";
+    }
+
+    if (
+      layer.id.includes("steps-line") ||
+      layer.id.includes("pedestrian-line")
+    ) {
+      layer.paint["line-color"] = "hsla(0, 0%, 100%, 0.45)";
+    }
+
+    // Overview road (low zoom)
+    if (layer.id === "transportation-segment-overview") {
+      layer.paint["line-color"] = "hsla(0, 0%, 100%, 0.65)";
+    }
+
+    // Road casings: dark for contrast on imagery
+    if (
+      layer.id.match(/^transportation-segment-road-.*-casing$/) ||
+      layer.id === "transportation-segment-overview-casing"
+    ) {
+      const paint = layer.paint;
+      if (Array.isArray(paint["line-color"])) {
+        paint["line-color"] = paint["line-color"].map((v) =>
+          typeof v === "string" && v.startsWith("hsl(")
+            ? "hsla(0, 0%, 0%, 0.3)"
+            : v === "hsla(0, 0%, 0%, 0)"
+              ? "hsla(0, 0%, 0%, 0)"
+              : v
+        );
+      } else {
+        paint["line-color"] = "hsla(0, 0%, 0%, 0.3)";
+      }
+    }
+
+    // Motorway: warm tan @ 50%
+    if (layer.id === "transportation-segment-road-motorway-line") {
+      layer.paint["line-color"] = "hsla(38, 18%, 85%, 0.5)";
+    }
+    if (layer.id === "transportation-segment-road-motorway-casing") {
+      const paint = layer.paint;
+      if (Array.isArray(paint["line-color"])) {
+        paint["line-color"] = paint["line-color"].map((v) =>
+          typeof v === "string" && v.startsWith("hsl(")
+            ? "hsla(0, 0%, 0%, 0.4)"
+            : v
+        );
+      }
+    }
+
+    // Trunk: same treatment as standard roads
+    if (layer.id === "transportation-segment-road-trunk-line") {
+      layer.paint["line-color"] = "hsla(0, 0%, 100%, 0.65)";
+    }
+
+    // Buildings: white @ 35%, no outline
+    if (layer.id === "buildings-building-fill") {
+      layer.paint["fill-color"] = "hsla(0, 0%, 100%, 0.35)";
+      layer.paint["fill-outline-color"] = "hsla(0, 0%, 0%, 0)";
+    }
+
+    // Boundaries: warm yellow
+    if (layer.id === "divisions-division-boundary-boundary") {
+      const paint = layer.paint;
+      if (Array.isArray(paint["line-color"])) {
+        paint["line-color"] = paint["line-color"].map((v) => {
+          if (v === "hsl(0, 0%, 46%)") return "hsla(48, 80%, 60%, 0.8)";
+          if (v === "hsl(0, 0%, 100%)") return "hsla(48, 80%, 60%, 0.5)";
+          return v;
+        });
+      }
+    }
+    if (layer.id === "divisions-division-boundary-maritime") {
+      layer.paint["line-color"] = "hsla(48, 80%, 60%, 0.5)";
+    }
+
+    // Rail: light gray @ 50%
+    if (
+      layer.id === "transportation-segment-rail-line" ||
+      layer.id === "transportation-segment-rail-ticks"
+    ) {
+      layer.paint["line-color"] = "hsla(0, 0%, 80%, 0.5)";
+    }
+
+    // Labels: white text with dark halo
+    if (layer.id.match(/^transportation-segment-.*-label$/)) {
+      layer.paint["text-color"] = "hsl(0, 0%, 100%)";
+      layer.paint["text-halo-color"] = "hsla(0, 0%, 0%, 0.7)";
+      layer.paint["text-halo-width"] = 1.5;
+    }
+
+    if (layer.id === "base-water-lake-river-label") {
+      layer.paint["text-color"] = "hsl(190, 90%, 80%)";
+      layer.paint["text-halo-color"] = "hsla(0, 0%, 0%, 0.7)";
+      layer.paint["text-halo-width"] = 1.5;
+    }
+
+    if (layer.id.match(/^divisions-division-.*-label$/)) {
+      layer.paint["text-color"] = "hsl(0, 0%, 100%)";
+      layer.paint["text-halo-color"] = "hsla(0, 0%, 0%, 0.7)";
+      layer.paint["text-halo-width"] = 2;
+    }
+  }
+
+  // Insert imagery layer right after background
+  style.layers.splice(1, 0, imageryLayer);
+
+  return style;
+}
+
+// ---------------------------------------------------------------------------
 // Assemble style JSON
 // ---------------------------------------------------------------------------
 
