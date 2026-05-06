@@ -155,14 +155,14 @@ This reads the token files and layer definitions from the explore-site repo, res
 
 The explorer uses a 3-tier token system (primitive colors/fonts → semantic theme tokens → component tokens) with `$globals.*`, `$semantic.*`, and `$theme.type.property` references throughout its layer definitions. The build script runs the same resolution passes as the explorer's runtime code, then outputs a fully-resolved MapLibre style with no token references remaining.
 
-## Demos
+## Live Demos
 
-Working demos are in the `demos/` directory:
+Try the basemap in your browser:
 
-- `demos/maplibre.html` — MapLibre GL JS
-- `demos/openlayers.html` — OpenLayers with ol-mapbox-style
+- [MapLibre GL JS demo](https://cholmes.github.io/overture-pmtiles-styles/demos/maplibre.html)
+- [OpenLayers demo](https://cholmes.github.io/overture-pmtiles-styles/demos/openlayers.html)
 
-Serve them with any local HTTP server:
+Or run them locally:
 
 ```bash
 npx http-server -p 8090 --cors
