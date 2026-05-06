@@ -436,10 +436,157 @@ function transformSatellite(style) {
 }
 
 // ---------------------------------------------------------------------------
-// Assemble style JSON
+// Dark variant transform
 // ---------------------------------------------------------------------------
 
-const style = {
+const DARK_COLOR_MAP = {
+  // Background & terrain
+  "hsl(38, 35%, 91%)": "hsl(220, 20%, 12%)",
+  "hsl(31, 34%, 95.8%)": "hsl(220, 15%, 16%)",
+  "hsl(200, 88%, 72%)": "hsl(220, 25%, 8%)",
+  "hsl(200, 98%, 83%)": "hsl(210, 20%, 14%)",
+  "hsl(200, 98%, 82%)": "hsl(220, 20%, 12%)",
+
+  // Bathymetry
+  "hsl(200, 90%, 74%)": "hsl(220, 25%, 6%)",
+  "hsl(200, 91%, 75%)": "hsl(220, 24%, 7%)",
+  "hsl(200, 92%, 76%)": "hsl(220, 23%, 8%)",
+  "hsl(200, 94%, 78%)": "hsl(220, 23%, 9%)",
+  "hsl(200, 95%, 79%)": "hsl(220, 22%, 10%)",
+  "hsl(200, 96%, 80%)": "hsl(220, 21%, 10.5%)",
+  "hsl(200, 97%, 81%)": "hsl(220, 21%, 11%)",
+
+  // Land use
+  "hsl(118, 38%, 88%)": "hsl(140, 15%, 18%)",
+  "hsl(118, 38%, 86%)": "hsl(140, 12%, 16%)",
+  "hsl(118, 38%, 93%)": "hsl(140, 10%, 17%)",
+  "hsl(118, 38%, 91%)": "hsl(140, 8%, 15%)",
+  "hsl(48, 42%, 93%)": "hsl(220, 12%, 18%)",
+  "hsl(48, 42%, 91%)": "hsl(220, 10%, 16%)",
+  "hsl(0, 38%, 95%)": "hsl(220, 8%, 18%)",
+  "hsl(0, 38%, 94%)": "hsl(220, 6%, 16%)",
+  "hsl(213, 10%, 97%)": "hsl(220, 10%, 15%)",
+  "hsl(213, 19%, 96%)": "hsl(220, 8%, 13%)",
+  "hsl(75, 28%, 92%)": "hsl(140, 8%, 16%)",
+  "hsl(75, 28%, 90%)": "hsl(140, 6%, 14%)",
+
+  // Infrastructure
+  "hsl(220, 42%, 92%)": "hsl(220, 15%, 19%)",
+  "hsl(220, 42%, 90%)": "hsl(220, 12%, 17%)",
+  "hsl(220, 42%, 88%)": "hsl(220, 12%, 17%)",
+  "hsl(31, 34%, 93%)": "hsl(220, 12%, 18%)",
+  "hsl(31, 34%, 92%)": "hsl(220, 10%, 16%)",
+
+  // Land cover
+  "hsl(122, 52%, 76%)": "hsl(140, 12%, 16%)",
+  "hsl(48, 52%, 87%)": "hsl(40, 6%, 14%)",
+  "hsl(78, 58%, 80%)": "hsl(100, 8%, 15%)",
+  "hsl(95, 60%, 79%)": "hsl(120, 10%, 16%)",
+  "hsl(62, 62%, 81%)": "hsl(80, 8%, 15%)",
+  "hsl(178, 56%, 80%)": "hsl(180, 10%, 14%)",
+  "hsl(162, 54%, 76%)": "hsl(160, 10%, 14%)",
+  "hsl(138, 48%, 72%)": "hsl(140, 8%, 14%)",
+  "hsl(210, 22%, 96%)": "hsl(220, 10%, 18%)",
+
+  // Roads
+  "hsl(0, 0%, 100%)": "hsl(220, 10%, 28%)",
+  "hsl(213, 19%, 91%)": "hsl(220, 10%, 22%)",
+  "hsl(38, 18%, 85%)": "hsl(220, 8%, 32%)",
+  "hsl(38, 18%, 77%)": "hsl(220, 8%, 25%)",
+
+  // Buildings
+  "hsl(31, 35%, 93%)": "hsl(220, 12%, 19%)",
+  "hsl(31, 35%, 91%)": "hsl(220, 10%, 22%)",
+  "hsl(31, 35%, 89%)": "hsl(220, 8%, 17%)",
+
+  // Boundaries
+  "hsl(0, 0%, 46%)": "hsl(220, 15%, 30%)",
+
+  // Water label
+  "hsl(194, 85%, 34%)": "hsl(200, 40%, 50%)",
+
+  // Road/transport labels
+  "hsl(38, 18%, 40%)": "hsl(0, 0%, 62%)",
+
+  // Text halos
+  "hsla(0, 0%, 100%, 0.7)": "hsla(220, 20%, 12%, 0.8)",
+  "hsla(0, 0%, 100%, 0.8)": "hsla(220, 20%, 12%, 0.8)",
+
+  // Division label text
+  "hsl(0, 0%, 18%)": "hsl(0, 0%, 65%)",
+  "hsl(0, 0%, 57%)": "hsl(0, 0%, 55%)",
+
+  // Rail
+  "hsla(38, 38%, 80%, 0.7)": "hsla(220, 10%, 28%, 0.5)",
+  "hsla(210, 16%, 82%, 0.4)": "hsla(210, 10%, 28%, 0.3)",
+};
+
+function transformDark(style) {
+  style.name = "Overture Basemap Dark";
+
+  const json = JSON.stringify(style);
+  let result = json;
+
+  // Apply exact color replacements (longest match first to avoid partial matches)
+  const sortedKeys = Object.keys(DARK_COLOR_MAP).sort(
+    (a, b) => b.length - a.length
+  );
+  for (const from of sortedKeys) {
+    result = result.split(JSON.stringify(from)).join(JSON.stringify(DARK_COLOR_MAP[from]));
+  }
+
+  const darkStyle = JSON.parse(result);
+
+  // Fix halo colors that need special treatment
+  for (const layer of darkStyle.layers) {
+    // Road/transport labels: dark halo matching background
+    if (layer.id.match(/^transportation-segment-.*-label$/)) {
+      layer.paint["text-halo-color"] = "hsla(220, 20%, 12%, 0.8)";
+    }
+
+    // Division labels
+    if (layer.id.match(/^divisions-division-.*-label$/)) {
+      layer.paint["text-halo-color"] = "hsla(220, 20%, 12%, 0.8)";
+    }
+
+    // Water label
+    if (layer.id === "base-water-lake-river-label") {
+      if (!layer.paint["text-halo-color"]) {
+        layer.paint["text-halo-color"] = "hsla(220, 20%, 12%, 0.8)";
+        layer.paint["text-halo-width"] = 1;
+      }
+    }
+
+    // Pedestrian/steps: reduce opacity
+    if (
+      layer.id.includes("pedestrian-line") ||
+      layer.id.includes("steps-line")
+    ) {
+      layer.paint["line-color"] = "hsla(220, 10%, 28%, 0.5)";
+    }
+
+    // Boundary opacity adjustments
+    if (layer.id === "divisions-division-boundary-boundary") {
+      layer.paint["line-opacity"] = layer.paint["line-opacity"] || 0.4;
+      if (Array.isArray(layer.paint["line-opacity"])) {
+        layer.paint["line-opacity"] = layer.paint["line-opacity"].map((v) => {
+          if (typeof v === "number" && v > 0 && v <= 1) {
+            return Math.round(v * 0.8 * 100) / 100;
+          }
+          return v;
+        });
+      }
+    }
+  }
+
+  return darkStyle;
+}
+
+// ---------------------------------------------------------------------------
+// Assemble base style
+// ---------------------------------------------------------------------------
+
+const baseStyle = {
   version: 8,
   name: "Overture Basemap",
   glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
@@ -464,8 +611,19 @@ const style = {
   layers,
 };
 
-const outPath = path.join(__dirname, "style.json");
-fs.writeFileSync(outPath, JSON.stringify(style, null, 2));
-console.log(
-  `Wrote ${outPath} (${layers.length} layers, ${excluded} excluded)`
-);
+// ---------------------------------------------------------------------------
+// Generate variants and write all three styles
+// ---------------------------------------------------------------------------
+
+function writeStyle(style, filename) {
+  const outPath = path.join(__dirname, filename);
+  fs.writeFileSync(outPath, JSON.stringify(style, null, 2));
+  console.log(`Wrote ${outPath} (${style.layers.length} layers)`);
+}
+
+const satelliteStyle = transformSatellite(JSON.parse(JSON.stringify(baseStyle)));
+const darkStyle = transformDark(JSON.parse(JSON.stringify(baseStyle)));
+
+writeStyle(baseStyle, "style.json");
+writeStyle(satelliteStyle, "style-satellite.json");
+writeStyle(darkStyle, "style-dark.json");
