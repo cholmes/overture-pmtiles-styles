@@ -2,7 +2,7 @@
 
 A ready-to-use [MapLibre style JSON](https://maplibre.org/maplibre-style-spec/) for rendering [Overture Maps](https://overturemaps.org/) vector tiles as a clean base map. Works with MapLibre GL JS, OpenLayers (via ol-mapbox-style), and any renderer that supports the MapLibre style spec.
 
-Huge thanks to the [Overture Maps Foundation](https://overturemaps.org/) for building the beautiful map style in their [Explorer](https://explore.overturemaps.org/) and for making both the data and tiles freely available. This project simply extracts that styling into a standalone file anyone can drop into their mapping application.
+Huge thanks to the [Overture Maps Foundation](https://overturemaps.org/) for building the beautiful map style in their [Explorer](https://explore.overturemaps.org/) and for making both the data and tiles freely available. This project simply extracts that styling into a standalone file anyone can drop into their mapping application, and then 3 variations on that core for use with satellite imagery or data visualization.
 
 ## Hosted Styles
 
